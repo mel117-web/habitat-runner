@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Animal Habitat Runner</title>
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(#87ceeb, #e0f7fa);
+    text-align: center;
+}
+
+/* Screens */
+.screen {
+    display: none;
+    padding: 40px;
+}
+.active {
+    display: block;
+}
+
+/* Game Area */
+#gameArea {
+    width: 100%;
+    height: 300px;
+    background: #c8e6c9;
+    position: relative;
+    overflow: hidden;
+    border-top: 5px solid #4caf50;
+}
+
+/* Player */
+#animal {
+    font-size: 60px;
+    position: absolute;
+    left: 50px;
+    bottom: 40px;
+}
+
+/* Gate */
+.gate {
+    position: absolute;
+    right: -120px;
+    bottom: 40px;
+    width: 120px;
+    height: 80px;
+    border-radius: 10px;
+    font-size: 20px;
+    font-weight: bold;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Controls */
+.controls button {
+    font-size: 18px;
+    margin: 10px;
+    padding: 10px 20px;
+    cursor: pointer;
+}
+
+/* HUD */
+#hud {
+    display: flex;
+    justify-content: space-around;
+    font-size: 18px;
+    margin: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- START SCREEN -->
+<div id="startScreen" class="screen active">
+    <h1>🐾 Animal Habitat Runner</h1>
+    <p>Transform the animal to survive each habitat!</p>
+    <button onclick="startGame()">Start Game</button>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="gameScreen" class="screen">
+    <div id="hud">
+        <div>Score: <span id="score">0</span></div>
+        <div>⭐ Stars: <span id="stars">0</span></div>
+        <div>⏱ Time: <span id="time">30</span>s</div>
+        <div>Level: <span id="level">1</span></div>
+    </div>
+
+    <div id="gameArea">
+        <div id="animal">🦁</div>
+    </div>
+
+    <div class="controls">
+        <button onclick="changeAnimal('land')">🦁 Land</button>
+        <button onclick="changeAnimal('water')">🐟 Water</button>
+        <button onclick="changeAnimal('air')">🐦 Air</button>
+    </div>
+</div>
+
+<!-- END SCREEN -->
+<div id="endScreen" class="screen">
+    <h1>🏁 Game Over</h1>
+    <p>Final Score: <span id="finalScore"></span></p>
+    <p>Total Stars: ⭐ <span id="finalStars"></span></p>
+    <button onclick="location.reload()">Play Again</button>
+</div>
+
+<script>
+let currentAnimal = "land";
+let score = 0;
+let stars = 0;
+let level = 1;
+let timeLeft = 30;
+let speed = 4;
+let gameInterval, timerInterval;
+
+const animals = {
+    land: "🦁",
+    water: "🐟",
+    air: "🐦"
+};
+
+const habitats = [
+    { type: "land", color: "#8bc34a", label: "LAND" },
+    { type: "water", color: "#03a9f4", label: "WATER" },
+    { type: "air", color: "#9c27b0", label: "AIR" }
+];
+
+function startGame() {
+    switchScreen("startScreen", "gameScreen");
+    spawnGate();
+    gameInterval = setInterval(spawnGate, 2500);
+    timerInterval = setInterval(updateTimer, 1000);
+}
+
+function switchScreen(hide, show) {
+    document.getElementById(hide).classList.remove("active");
+    document.getElementById(show).classList.add("active");
+}
+
+function changeAnimal(type) {
+    currentAnimal = type;
+    document.getElementById("animal").textContent = animals[type];
+}
+
+function spawnGate() {
+    const gateData = habitats[Math.floor(Math.random() * habitats.length)];
+    const gate = document.createElement("div");
+    gate.className = "gate";
+    gate.dataset.type = gateData.type;
+    gate.style.background = gateData.color;
+    gate.textContent = gateData.label;
+    document.getElementById("gameArea").appendChild(gate);
+
+    let position = -120;
+
+    const moveGate = setInterval(() => {
+        position += speed;
+        gate.style.right = position + "px";
+
+        if (position > window.innerWidth - 200) {
+            if (gate.dataset.type === currentAnimal) {
+                score += 10;
+                stars++;
+                if (score % 50 === 0) {
+                    level++;
+                    speed++;
+                }
+            }
+            gate.remove();
+            clearInterval(moveGate);
+            updateHUD();
+        }
+    }, 20);
+}
+
+function updateHUD() {
+    document.getElementById("score").textContent = score;
+    document.getElementById("stars").textContent = stars;
+    document.getElementById("level").textContent = level;
+}
+
+function updateTimer() {
+    timeLeft--;
+    document.getElementById("time").textContent = timeLeft;
+
+    if (timeLeft <= 0) {
+        endGame();
+    }
+}
+
+function endGame() {
+    clearInterval(gameInterval);
+    clearInterval(timerInterval);
+    document.querySelectorAll(".gate").forEach(g => g.remove());
+
+    document.getElementById("finalScore").textContent = score;
+    document.getElementById("finalStars").textContent = stars;
+    switchScreen("gameScreen", "endScreen");
+}
+</script>
+
+</body>
+</html>
